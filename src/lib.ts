@@ -6,7 +6,7 @@ declare global {
     hasClass(className: string): boolean
     addChild(...element: (Element | string)[]): this
     empty(): this
-    text(value: string): this
+    setText(value: string): this
     html(value: string): this
     attr(name: string, value: string | number | boolean | null): this
     attr(name: string): string | null
@@ -83,7 +83,7 @@ Element.prototype.empty = function () {
   return this
 }
 
-Element.prototype.text = function (value: string) {
+Element.prototype.setText = function (value: string) {
   this.textContent = value
   return this
 }
