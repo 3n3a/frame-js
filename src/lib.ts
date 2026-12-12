@@ -11,6 +11,7 @@ declare global {
     attr(name: string, value: string | number | boolean | null): this
     attr(name: string): string | null
     css(styles: Partial<CSSStyleDeclaration>): this
+    setStyle(name: string, value: string | number | null, priority?: 'important'): this
     on<K extends keyof HTMLElementEventMap>(
       type: K,
       handler: (this: this, ev: HTMLElementEventMap[K]) => void,
@@ -103,6 +104,13 @@ Element.prototype.attr = function (this: Element, name: string, ...rest: [value?
 
 Element.prototype.css = function (styles: Partial<CSSStyleDeclaration>) {
   Object.assign((this as HTMLElement).style, styles)
+  return this
+}
+
+Element.prototype.setStyle = function (name: string, value: string | number | null, priority?: 'important') {
+  const style = (this as HTMLElement).style
+  if (value === null) style.removeProperty(name)
+  else style.setProperty(name, String(value), priority ?? '')
   return this
 }
 
