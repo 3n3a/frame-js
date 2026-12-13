@@ -4,10 +4,10 @@ declare global {
     removeClass(...className: string[]): this
     toggleClass(className: string, force?: boolean): this
     hasClass(className: string): boolean
-    addChild(...element: (Element | string)[]): this
+    addChild(...element: (Node | string)[]): this
     empty(): this
     setText(value: string): this
-    html(value: string): this
+    html(value: string | SafeHtml): this
     attr(name: string, value: string | number | boolean | null): this
     attr(name: string): string | null
     css(styles: Partial<CSSStyleDeclaration>): this
@@ -27,6 +27,52 @@ declare global {
   }
 }
 
+const SAFE = Symbol('frame-js.safe-html')
+
+/** HTML that is already escaped or trusted: `html` and `raw` return it, and `html` does not escape it again. */
+export interface SafeHtml {
+  readonly [SAFE]: true
+  toString(): string
+}
+
+function safe(value: string): SafeHtml {
+  return { [SAFE]: true, toString: () => value }
+}
+
+function isSafe(value: unknown): value is SafeHtml {
+  return typeof value === 'object' && value !== null && SAFE in value
+}
+
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+
+/** Escape text for use inside HTML, both in element content and in quoted attribute values. */
+export function escape(value: unknown): string {
+  return String(value).replace(/[&<>"']/g, (c) => ENTITIES[c])
+}
+
+/** Mark a trusted string as HTML, so `html` inserts it unescaped. Never pass user or api data. */
+export function raw(value: string): SafeHtml {
+  return safe(value)
+}
+
+function interpolate(value: unknown): string {
+  if (value === null || value === undefined || value === false) return ''
+  if (Array.isArray(value)) return value.map(interpolate).join('')
+  if (isSafe(value)) return value.toString()
+  return escape(value)
+}
+
+/**
+ * Tagged template that escapes every interpolated value. Arrays are joined, `null`, `undefined`
+ * and `false` render nothing, and nested `html` / `raw` results are inserted as they are.
+ * The result works anywhere a string does (`String(result)`), `Element.html()` and `Page.render()`.
+ */
+export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeHtml {
+  let out = strings[0]
+  for (let i = 0; i < values.length; i++) out += interpolate(values[i]) + strings[i + 1]
+  return safe(out)
+}
+
 /** Query a single element, or `undefined` if there is no match. */
 export function $(selector: string, root: ParentNode = window.document): Element | undefined {
   return root.querySelector<Element>(selector) ?? undefined
@@ -41,7 +87,7 @@ export function $$(selector: string, root: ParentNode = window.document): Elemen
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs: Record<string, string | number | boolean | null> = {},
-  ...children: (Element | string)[]
+  ...children: (Node | string)[]
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag)
   for (const [name, value] of Object.entries(attrs)) node.attr(name, value)
@@ -74,7 +120,7 @@ Element.prototype.hasClass = function (className: string) {
   return this.classList.contains(className)
 }
 
-Element.prototype.addChild = function (...element: (Element | string)[]) {
+Element.prototype.addChild = function (...element: (Node | string)[]) {
   this.append(...element)
   return this
 }
@@ -89,8 +135,8 @@ Element.prototype.setText = function (value: string) {
   return this
 }
 
-Element.prototype.html = function (value: string) {
-  this.innerHTML = value
+Element.prototype.html = function (value: string | SafeHtml) {
+  this.innerHTML = String(value)
   return this
 }
 
