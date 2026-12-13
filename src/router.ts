@@ -93,7 +93,8 @@ export class HashRouter implements Router {
 
   // Arrow function so `this` stays bound when used as an event listener
   private handle = (): void => {
-    const route = this.resolve(decodeURIComponent(location.hash.slice(1)))
+    const hash = decodeURIComponent(location.hash.slice(1))
+    const route = this.resolve(hash)
     const page = this.routes.get(route)
     if (!page) return
 
