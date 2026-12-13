@@ -1,14 +1,14 @@
 {
-  "name": "frame",
+  "name": "frame-js",
   "version": "1.0.0",
-  "description": "framework",
+  "description": "Tiny dependency-free DOM helpers, chainable Element methods, a mobile sidebar and a hash router",
   "type": "module",
-  "main": "./dist/frame.js",
+  "main": "./dist/frame-js.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "default": "./dist/frame.js"
+      "default": "./dist/frame-js.js"
     }
   },
   "files": [
@@ -19,7 +19,20 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "prepare": "npm run build"
   },
-  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3n3a/frame-js.git"
+  },
+  "homepage": "https://github.com/3n3a/frame-js#readme",
+  "bugs": {
+    "url": "https://github.com/3n3a/frame-js/issues"
+  },
+  "keywords": [
+    "dom",
+    "router",
+    "typescript"
+  ],
+  "author": "3n3a",
   "license": "ISC",
   "devDependencies": {
     "typescript": "^7.0.2",
