@@ -118,19 +118,24 @@ export class HashRouter implements Router {
     const page = this.routes.get(route)
     if (!page) return
 
+    // update current-page before actually rendering so it looks faster
+    this.updateLinks(route)
+
     this.currentRoute = route
     this.render(page)
-
-    for (const link of $$('a[href^="#"]', this.root)) {
-      const target = decodeURIComponent(link.attr('href')!.slice(1))
-      if (this.routes.has(target)) link.attr('aria-current', target === route ? 'page' : null)
-    }
 
     try {
       this.onChange?.(route)
     } catch (e) {
       console.error('onChange error:', e)
     }
+  }
+
+  private updateLinks(route: string): void {
+    for (const link of $$('a[href^="#"]', this.root)) {
+      const target = decodeURIComponent(link.attr('href')!.slice(1))
+      if (this.routes.has(target)) link.attr('aria-current', target === route ? 'page' : null)
+    }  
   }
 
   private render(PageType: PageClass): void {
