@@ -66,9 +66,11 @@ export class HashRouter implements Router {
     return this
   }
 
-  /** Start listening for hash changes and render the current page. */
+  /** Start listening for hash changes and link clicks, and render the current page. */
   start(): this {
     addEventListener('hashchange', this.handle)
+    addEventListener('popstate', this.handle)
+    this.root.addEventListener('click', this.onClick)
     this.handle()
     return this
   }
@@ -78,11 +80,29 @@ export class HashRouter implements Router {
   }
 
   go(page: string): void {
-    location.hash = page
+    const hash = '#' + page.replace(/^#/, '')
+    // pushState changes the URL without navigating (no reload, no scroll jump)
+    // and does not fire hashchange, so render here
+    if (location.hash !== hash) history.pushState(null, '', hash)
+    this.handle()
   }
 
   destroy(): void {
     removeEventListener('hashchange', this.handle)
+    removeEventListener('popstate', this.handle)
+    this.root.removeEventListener('click', this.onClick)
+  }
+
+  // Take over clicks on links to registered pages so the browser never navigates
+  private onClick = (e: Event): void => {
+    const ev = e as MouseEvent
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return
+    const link = (ev.target as Element | null)?.closest?.('a[href^="#"]')
+    if (!link || link.hasAttribute('download') || (link.getAttribute('target') ?? '_self') !== '_self') return
+    const target = decodeURIComponent(link.getAttribute('href')!.slice(1))
+    if (!this.routes.has(target)) return
+    ev.preventDefault()
+    this.go(target)
   }
 
   private resolve(wanted: string): string {
